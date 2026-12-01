@@ -656,7 +656,22 @@ function analyzePdf(pages) {
       bars.forEach(v => { v.bar = true; });
       const groups = [];
       for (const v of bars.slice().sort((a, b) => a.x - b.x)) { const g = groups[groups.length - 1]; const thick = v.lw > 1.2; if (g && v.x - g.x1 < 1.2 * sp) { if (Math.abs(v.x - g.x1) > 0.3) g.n++; g.x1 = v.x; g.thick = g.thick || thick; } else groups.push({ x0: v.x, x1: v.x, n: 1, thick }); }
-      const bounds = [top.x0]; const dblAfter = new Set(); let endGroup = null;
+      // a courtesy key-signature change squeezed between two real barlines (one ending a section, the next
+      // starting the following one, e.g. right before a repeat sign) has no note or rest of its own; counting
+      // that empty gap as its own measure is what produced the Glad takt-58 duplicate, so fold the two
+      // barlines together whenever nothing sounds between them, keeping whichever's thickness/dot count mattered
+      const hasSound = (x0, x1) => G.some(g => g.x >= x0 - 0.1 && g.x < x1 - 0.1 && (SMF.heads[g.code] != null || SMF.rests[g.code] != null || SMF.xheads.has(g.code)));
+      for (let k = groups.length - 1; k >= 1; k--) {
+        const lo = (groups[k - 1].x0 + groups[k - 1].x1) / 2, hi = (groups[k].x0 + groups[k].x1) / 2;
+        if (!hasSound(lo, hi)) { groups[k - 1].x1 = groups[k].x1; groups[k - 1].n += groups[k].n; groups[k - 1].thick = groups[k - 1].thick || groups[k].thick; groups.splice(k, 1); }
+      }
+      // the same courtesy key-signature gap can also sit right at a system's two ends: before its very first
+      // barline (nothing played yet, e.g. a repeat sign with no pickup) or after its last one (next system's
+      // key announced early); neither case is a measure of its own, so fold them into the neighbouring one
+      let endGroup = null;
+      if (groups.length && !hasSound(top.x0, (groups[0].x0 + groups[0].x1) / 2)) groups.shift();
+      if (groups.length) { const last = groups[groups.length - 1]; if (!hasSound((last.x0 + last.x1) / 2, top.x1)) endGroup = groups.pop(); }
+      const bounds = [top.x0]; const dblAfter = new Set();
       for (const g of groups) { if (g.x1 < top.x1 - 1.5 * sp) { if (g.n >= 2 || g.thick) dblAfter.add(bounds.length - 1); bounds.push((g.x0 + g.x1) / 2); } else endGroup = g; }
       bounds.push(top.x1);
       const nM = bounds.length - 1; const measOf = x => { for (let k = 0; k < nM; k++) if (x < bounds[k + 1] - 0.05) return k; return nM - 1; };
