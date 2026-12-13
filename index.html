@@ -346,11 +346,6 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
           <h2 id="set-h">Nastavitve</h2>
           <div class="field"><label for="tempo">Tempo <span id="tempo-val"></span></label><input type="range" id="tempo" min="50" max="140" step="1" value="100"></div>
           <div class="field"><span class="lab">Transpozicija</span><div class="stepper"><button id="tr-down" aria-label="Pol tona nižje">−</button><output id="tr-val">0</output><button id="tr-up" aria-label="Pol tona višje">+</button></div></div>
-          <div class="field"><span class="lab">Zvok glasov</span>
-            <div class="seg-ctl" role="group" aria-label="Zvok glasov">
-              <button data-timbre="choir" aria-pressed="true">Zbor (aa)</button><button data-timbre="pure" aria-pressed="false">Čisti ton</button><button data-timbre="piano" aria-pressed="false">Klavir</button>
-            </div>
-          </div>
         </section>
         <section class="panel">
           <details class="setup" id="setup">
@@ -1651,7 +1646,7 @@ const REFRAIN_RE = /(refren|refrain|chorus|ref\.|odpev)/i;
    5. Song state
    ===================================================================== */
 let SONG = null; // { rec, score, lines, tracks, T (timeline), events, ... }
-const DEFAULT_SETTINGS = () => ({ order: '', unison: {}, mix: {}, speed: 100, transpose: 0, timbre: 'choir', accStyle: 'auto', lyrSrc: 'auto', lines: {}, loop: false, countIn: false, focus: null, mode: 'up' });
+const DEFAULT_SETTINGS = () => ({ order: '', unison: {}, mix: {}, speed: 100, transpose: 0, accStyle: 'auto', lyrSrc: 'auto', lines: {}, loop: false, countIn: false, focus: null, mode: 'up' });
 
 function prepareSong(rec, score, settings) {
   const allLines = buildLines(score, settings.unison);
@@ -1837,7 +1832,7 @@ function buildEvents(S, settings) {
    7. Synthesis
    ===================================================================== */
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-const NORM = { choirF: 1, choirM: 1, pure: 1, pianoV: 1, pno: 1, gtr: 1, bass: 1 };
+const NORM = { pianoV: 1, pno: 1, gtr: 1, bass: 1 };
 const KS_CACHE = new Map();
 function ksBuffer(ctx, midi) {
   const key = ctx.sampleRate + ':' + midi; if (KS_CACHE.has(key)) return KS_CACHE.get(key);
@@ -1851,13 +1846,6 @@ function ksBuffer(ctx, midi) {
 }
 function makeIR(ctx) { const sr = ctx.sampleRate, len = Math.floor(sr * 1.9); const b = ctx.createBuffer(2, len, sr); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / sr; lp = lp * 0.55 + (Math.random() * 2 - 1) * 0.45; d[i] = lp * Math.exp(-t * 3.1) * (t < 0.012 ? t / 0.012 : 1); } } return b; }
 function waveFrom(ctx, amps) { const re = new Float32Array(amps.length + 1), im = new Float32Array(amps.length + 1); amps.forEach((a, i) => { im[i + 1] = a; }); return ctx.createPeriodicWave(re, im); }
-const FORM = { F: [[820, 95, 1], [1180, 120, 0.5], [2900, 210, 0.3]], M: [[640, 85, 1], [1080, 110, 0.5], [2600, 190, 0.25]] };
-function voiceWave(g, fem, midi) {
-  const key = (fem ? 'F' : 'M') + midi; let w = g.waves.get(key); if (w) return w;
-  const f = mtof(midi), amps = [];
-  for (let n = 1; n * f < 9000 && n <= 80; n++) { const fh = n * f; let F = 0.2; for (const [c, b, k] of FORM[fem ? 'F' : 'M']) F += k / (1 + ((fh - c) / b) ** 2); amps.push(Math.pow(n, -0.75) * F / (1 + (fh / 4500) ** 2)); }
-  w = waveFrom(g.ctx, amps); g.waves.set(key, w); return w;
-}
 function drumKit(ctx) {
   const sr = ctx.sampleRate; const mk = (secs, fn) => { const n = Math.floor(sr * secs); const b = ctx.createBuffer(1, n, sr); const d = b.getChannelData(0); fn(d, n); let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); if (pk > 0) for (let i = 0; i < n; i++) d[i] *= 0.9 / pk; return b; };
   const hpNoise = (d, n, att, tau, cut) => { let lp = 0; const a = Math.exp(-2 * Math.PI * cut / sr); for (let i = 0; i < n; i++) { const t = i / sr; const x = Math.random() * 2 - 1; lp = a * lp + (1 - a) * x; d[i] = (x - lp) * (t < att ? t / att : 1) * Math.exp(-t / tau); } };
@@ -1876,7 +1864,6 @@ function buildGraph(ctx, opts = {}) {
   const g = { ctx, ch: {}, waves: new Map(), vib: {}, drums: drumKit(ctx) };
   g.waves.set('pB', waveFrom(ctx, [1, 0.62, 0.46, 0.32, 0.24, 0.16, 0.11, 0.08, 0.05, 0.035, 0.02]));
   g.waves.set('pM', waveFrom(ctx, [1, 0.32, 0.1, 0.04, 0.015]));
-  g.waves.set('pure', waveFrom(ctx, [1, 0.1, 0.03]));
   g.waves.set('bass', waveFrom(ctx, [1, 0.55, 0.24, 0.11, 0.05, 0.02]));
   const master = ctx.createGain(); master.gain.value = opts.calib ? 0.9 : 0.82; g.master = master;
   if (opts.calib) master.connect(ctx.destination);
@@ -1906,14 +1893,6 @@ function killSession(s) {
   setTimeout(() => { for (const n of all) try { n.disconnect(); } catch (e) { /* gone */ } }, 200);
 }
 function envGain(ctx, dest, t0, peak, att, end, rel) { const e = ctx.createGain(); e.gain.setValueAtTime(0, t0); e.gain.linearRampToValueAtTime(peak, t0 + att); e.gain.setValueAtTime(peak, Math.max(t0 + att, end)); e.gain.setTargetAtTime(0, Math.max(t0 + att, end), rel); e.connect(dest); return e; }
-function playChoir(s, tr, midi, t0, dur, vel, fem) {
-  const ctx = s.g.ctx; const k = (fem ? NORM.choirF : NORM.choirM) * vel; const end = t0 + Math.max(0.05, dur - 0.03);
-  const e = envGain(ctx, s.buses[tr].d, t0, k, Math.min(0.07, dur * 0.3), end, 0.06);
-  const o = ctx.createOscillator(); o.setPeriodicWave(voiceWave(s.g, fem, midi)); o.frequency.value = mtof(midi);
-  const vib = s.g.vib[tr]; if (vib) { vib.connect(o.detune); o.onended = () => { try { vib.disconnect(o.detune); } catch (err) { /* gone */ } }; }
-  o.connect(e); o.start(t0); o.stop(end + 0.4);
-}
-function playPure(s, tr, midi, t0, dur, vel) { const ctx = s.g.ctx; const end = t0 + Math.max(0.05, dur - 0.04); const e = envGain(ctx, s.buses[tr].d, t0, NORM.pure * vel, 0.025, end, 0.04); const o = ctx.createOscillator(); o.setPeriodicWave(s.g.waves.get('pure')); o.frequency.value = mtof(midi); o.connect(e); o.start(t0); o.stop(end + 0.3); }
 function playPiano(s, dest, midi, t0, dur, vel, norm) {
   const ctx = s.g.ctx, f = mtof(midi); const k = norm * vel; const end = t0 + dur; const tau = Math.min(2.2, Math.max(0.45, 2.3 - (midi - 36) * 0.045));
   const ob = ctx.createOscillator(); ob.setPeriodicWave(s.g.waves.get('pB')); ob.frequency.value = f; ob.detune.value = 2.5;
@@ -1934,7 +1913,7 @@ function playClick(s, dest, t0, acc) { const ctx = s.g.ctx; const o = ctx.create
 function playEvent(s, ev, t0, speed) {
   const tp = settings().transpose; const dur = ev.td / speed;
   switch (ev.k) {
-    case 'v': { const t = TR[ev.tr]; if (!t) return; const tim = settings().timbre; if (tim === 'piano') return playPiano(s, s.buses[ev.tr].d, ev.m + tp, t0, dur, 0.9, NORM.pianoV); if (tim === 'pure') return playPure(s, ev.tr, ev.m + tp, t0, dur, 0.9); return playChoir(s, ev.tr, ev.m + tp, t0, dur, 0.9, t.fem); }
+    case 'v': { const t = TR[ev.tr]; if (!t) return; return playPiano(s, s.buses[ev.tr].d, ev.m + tp, t0, dur, 0.9, NORM.pianoV); }
     case 'p': return playPiano(s, s.buses[ev.tr].d, ev.m + tp, t0, dur, ev.v, NORM.pno);
     case 'g': return playStrum(s, ev.notes.map(m => m + tp), t0, dur, ev.v, ev.spread);
     case 'b': return playBass(s, ev.m + tp, t0, dur, ev.v);
@@ -1947,13 +1926,11 @@ function calibrate() {
   if (calibrated) return calibrated;
   calibrated = (async () => {
     const sr = 22050; const tracks = [{ id: 'cv', g: 'v', pan: 0 }, { id: 'pno', g: 'i', pan: 0 }, { id: 'gtr', g: 'i', pan: 0 }, { id: 'bass', g: 'i', pan: 0 }];
-    const tests = [['choirF', 67, 0.11], ['choirM', 55, 0.11], ['pure', 60, 0.11], ['pianoV', 60, 0.12], ['pno', 60, 0.13], ['gtr', 52, 0.06], ['bass', 40, 0.16]];
+    const tests = [['pianoV', 60, 0.12], ['pno', 60, 0.13], ['gtr', 52, 0.06], ['bass', 40, 0.16]];
     for (const [key, midi, target] of tests) {
       try {
         const off = new OfflineAudioContext(2, Math.floor(sr * 0.7), sr); const g = buildGraph(off, { calib: true, tracks }); const s = newSession(g); NORM[key] = 1;
-        if (key === 'choirF' || key === 'choirM') playChoir(s, 'cv', midi, 0.02, 0.6, 1, key === 'choirF');
-        else if (key === 'pure') playPure(s, 'cv', midi, 0.02, 0.6, 1);
-        else if (key === 'pianoV' || key === 'pno') playPiano(s, s.buses.pno.d, midi, 0.02, 0.6, 1, 1);
+        if (key === 'pianoV' || key === 'pno') playPiano(s, s.buses.pno.d, midi, 0.02, 0.6, 1, 1);
         else if (key === 'gtr') playStrum(s, [midi], 0.02, 0.6, 1, 0);
         else playBass(s, midi, 0.02, 0.6, 1);
         const b = await off.startRendering(); const d = b.getChannelData(0); let sum = 0, n = 0;
@@ -2534,7 +2511,6 @@ document.addEventListener('keydown', e => { if (e.code !== 'Space' || $('view-so
 function renderSettings() {
   $('tempo').value = SET.speed; $('tempo-val').textContent = `${SET.speed} % · ♩ = ${Math.round(SONG.baseBpm * SET.speed / 100)}`;
   const tp = SET.transpose; $('tr-val').textContent = `${tp > 0 ? '+' : ''}${tp} ${Math.abs(tp) === 1 ? 'polton' : Math.abs(tp) === 2 ? 'poltona' : Math.abs(tp) >= 3 && Math.abs(tp) <= 4 ? 'poltoni' : 'poltonov'}`;
-  for (const b of document.querySelectorAll('[data-timbre]')) b.setAttribute('aria-pressed', b.dataset.timbre === SET.timbre);
   $('loop').setAttribute('aria-pressed', SET.loop); $('countin').setAttribute('aria-pressed', SET.countIn);
   buildExportRange();
 }
@@ -2543,7 +2519,6 @@ $('tempo').addEventListener('input', () => { const q = beatNowQ(); SET.speed = +
 $('tempo').addEventListener('change', () => { restartIfPlaying(); buildExportRange(); });
 $('tr-down').onclick = () => { SET.transpose = Math.max(-7, SET.transpose - 1); persist(); renderSettings(); buildStrips(); renderStrips(); restartIfPlaying(); };
 $('tr-up').onclick = () => { SET.transpose = Math.min(7, SET.transpose + 1); persist(); renderSettings(); buildStrips(); renderStrips(); restartIfPlaying(); };
-for (const b of document.querySelectorAll('[data-timbre]')) b.onclick = () => { SET.timbre = b.dataset.timbre; persist(); renderSettings(); restartIfPlaying(); };
 
 /* =====================================================================
    13. Note roll
