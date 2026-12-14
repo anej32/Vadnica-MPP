@@ -82,6 +82,9 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: c
   background: radial-gradient(60% 100% at 14% 0%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 70%),
               radial-gradient(45% 100% at 85% 20%, color-mix(in srgb, var(--lantern) 14%, transparent) 0%, transparent 70%);
 }
+.hero-art { flex: none; width: clamp(120px, 16vw, 190px); align-self: center; opacity: .95; }
+.hero-art svg { display: block; width: 100%; height: auto; }
+@media (max-width: 760px) { .hero-art { display: none; } }
 
 
 /* library */
@@ -245,6 +248,33 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
           <p class="credits">Uvozi partituro v obliki MusicXML in vadi svoj glas: vsak glas na svoji sledi, besedilo sproti, spremljava iz akordov in posnetek za telefon.</p>
         </div>
       </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="100" cy="122" rx="72" ry="9" fill="var(--ink)" opacity=".06"/>
+          <g transform="translate(26,46) rotate(-5)">
+            <path d="M0 10 Q50 -8 100 10 L100 68 Q50 50 0 68 Z" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+            <path d="M50 1 Q50 36 50 77" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+            <path d="M8 20 Q50 5 46 7" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".55"/>
+            <path d="M8 30 Q50 15 46 17" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".55"/>
+            <path d="M8 40 Q50 25 46 27" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".55"/>
+            <path d="M54 8 Q94 22 92 24" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".55"/>
+            <path d="M54 18 Q94 32 92 34" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".55"/>
+            <path d="M54 28 Q94 42 92 44" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".55"/>
+          </g>
+          <g stroke-linecap="round">
+            <rect x="140.5" y="22" width="3" height="38" rx="1.5" fill="var(--accent)"/>
+            <ellipse cx="136" cy="61" rx="9" ry="6.5" fill="var(--accent)" transform="rotate(-18 136 61)"/>
+            <rect x="160.5" y="8" width="3" height="34" rx="1.5" fill="var(--lantern)"/>
+            <ellipse cx="156" cy="43" rx="8" ry="6" fill="var(--lantern)" transform="rotate(-18 156 43)"/>
+            <path d="M143 22 Q152 14 163.5 11" fill="none" stroke="var(--lantern)" stroke-width="3"/>
+            <rect x="113.5" y="40" width="2.6" height="26" rx="1.3" fill="var(--accent)" opacity=".8"/>
+            <ellipse cx="109.8" cy="67" rx="6.5" ry="4.8" fill="var(--accent)" opacity=".8" transform="rotate(-18 109.8 67)"/>
+          </g>
+          <circle cx="47" cy="20" r="2.4" fill="var(--lantern)" opacity=".7"/>
+          <circle cx="178" cy="60" r="2" fill="var(--accent)" opacity=".6"/>
+          <circle cx="90" cy="12" r="1.6" fill="var(--accent)" opacity=".55"/>
+        </svg>
+      </div>
     </header>
     <div class="lib">
       <section class="drop" id="drop" aria-labelledby="imp-h" hidden>
@@ -390,7 +420,7 @@ const BUILTINS = [
   { id: 'glad', title: 'Zdaj radujem se', composer: 'Charity Gayle, slo. priredba', fileName: 'zdaj-radujem-se.musicxml', demo: true, defaults: { order: '5-85' } },
   { id: 'darovanje', title: 'Darovanje', composer: 'Paul Baloche, arr. G. Pirnat', fileName: 'darovanje.musicxml', demo: true },
   { id: 'slisi', title: 'Sliši, usliši!', composer: 'Ed Bolduc, slov. bes. Nada Žgur', fileName: 'slisi-uslisi.musicxml', demo: true },
-  { id: 'resvelik', title: 'Res velik si, Bog', composer: 'Chris Tomlin, arr. G. Pirnat', fileName: 'res-velik-si-bog.musicxml', demo: true },
+  { id: 'resvelik', title: 'Res velik si, Bog', composer: 'Chris Tomlin, arr. G. Pirnat', fileName: 'res-velik-si-bog.musicxml', demo: true, defaults: { order: '4-43, 24-63' } },
   { id: 'potutri', title: 'Pot utri', composer: 'AJ Pruis & Matthew West, arr. K. Magajna', fileName: 'pot-utri.musicxml', demo: true, defaults: { order: '3-20, 24-56, 49-56' } },
   { id: 'bodite', title: 'Bodite pogumni, jaz sem svet premagal', composer: 'Kim Jiyoon Francis, prevod: Nada Žgur, priredba: MPP', fileName: 'bodite-pogumni-jaz-sem-svet-premagal.musicxml', demo: true },
 ];
