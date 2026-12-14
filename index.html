@@ -1946,7 +1946,7 @@ function calibrate() {
    8. Tracks, mixer state
    ===================================================================== */
 let SET = DEFAULT_SETTINGS(); const settings = () => SET;
-let libFilter = '';
+let libFilter = ''; let libGen = 0;
 const DEFAULT_VOL = { pno: 60, gtr: 50, bass: 64, drm: 48, click: 60 };
 function buildTracks(S) {
   const list = []; const vls = S.lines.filter(l => l.kind === 'voice'); const ils = S.lines.filter(l => l.kind === 'instr');
@@ -2113,9 +2113,9 @@ async function loadPrefs() {
   return Object.assign({ hidden: [] }, p && p.s ? p.s : {});
 }
 async function renderLibrary() {
+  const myGen = ++libGen;
   const prefs = await loadPrefs(); if (!Array.isArray(prefs.hidden)) prefs.hidden = [];
   const list = (await Store.list()).slice().sort((a, b) => (b.added || 0) - (a.added || 0));
-  const host = $('songs'); host.innerHTML = '';
   const shown = BUILTINS.filter(b => !prefs.hidden.includes(b.id));
   let cards = shown.concat(list);
   const search = $('song-search');
@@ -2127,6 +2127,8 @@ async function renderLibrary() {
   });
   const accentCycle = ['var(--c-S)', 'var(--c-T)', 'var(--c-A)', 'var(--c-B)', 'var(--c-X)'];
   const viewCounts = await Promise.all(cards.map(r => getViews(r.id)));
+  if (myGen !== libGen) return; // a newer render started meanwhile; let it be the one that touches the DOM
+  const host = $('songs'); host.innerHTML = '';
   cards.forEach((r, ci) => {
     const card = document.createElement('article'); card.className = 'song';
     const sm = r.summary; const tags = sm ? sm.voices.map(v => `<span class="tag" style="--dot:${v.color}">${esc(v.name)}</span>`).join('') : '';
