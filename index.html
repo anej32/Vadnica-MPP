@@ -2122,11 +2122,13 @@ async function renderLibrary() {
     return hay.includes(q);
   });
   const accentCycle = ['var(--c-S)', 'var(--c-T)', 'var(--c-A)', 'var(--c-B)', 'var(--c-X)'];
+  const viewCounts = await Promise.all(cards.map(r => Store.getSettings(r.id).catch(() => null)));
   cards.forEach((r, ci) => {
     const card = document.createElement('article'); card.className = 'song';
     const sm = r.summary; const tags = sm ? sm.voices.map(v => `<span class="tag" style="--dot:${v.color}">${esc(v.name)}</span>`).join('') : '';
     card.style.setProperty('--song-accent', accentCycle[ci % accentCycle.length]);
-    const meta = [r.composer, sm ? `${sm.bars} taktov` : '', sm && sm.chords ? 'z akordi' : '', sm && sm.instr.length ? sm.instr.join(', ') : ''].filter(Boolean).join(' · ');
+    const views = (viewCounts[ci] && viewCounts[ci].s && viewCounts[ci].s.views) || 0;
+    const meta = [r.composer, sm ? `${sm.bars} taktov` : '', sm && sm.chords ? 'z akordi' : '', sm && sm.instr.length ? sm.instr.join(', ') : '', views ? `odprto ${views}×` : ''].filter(Boolean).join(' · ');
     card.innerHTML = `<div style="min-width:0"><h3>${esc(r.title || r.fileName || 'Brez naslova')}${r.demo ? '<span class="pill">skupno</span>' : ''}</h3><p class="meta">${esc(meta)}</p><div class="dots">${tags}</div></div><div class="acts"><button class="btn primary" data-open>Odpri</button><button class="btn danger" data-del>Izbriši</button></div>`;
     card.querySelector('[data-open]').onclick = () => openSong(r.id);
     const del = card.querySelector('[data-del]');
@@ -2207,6 +2209,8 @@ async function openSong(id) {
   let saved = null; try { saved = await Store.getSettings(id); } catch (e) { /* none */ }
   SET = Object.assign(DEFAULT_SETTINGS(), rec.defaults || {}, saved ? saved.s : {});
   try { await loadSong(rec, xml); } catch (e) { setImp('Pesmi ni bilo mogoče odpreti: ' + (e.message || e), 'err'); return; }
+  SET.views = (SET.views || 0) + 1;
+  Store.putSettings(id, JSON.parse(JSON.stringify(SET))).catch(() => { /* counted next time */ });
   $('view-lib').hidden = true; $('view-song').hidden = false; window.scrollTo(0, 0);
   resetPdfView();
   sizeRoll(); drawAll();
