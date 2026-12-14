@@ -387,7 +387,7 @@ const BUILTINS = [
   { id: 'po-vodi', title: 'Po vodi pridi bos', composer: 'Miha Novak', fileName: 'po-vodi-pridi-bos.musicxml', demo: true, defaults: { order: '1-52, 53-76, 36-52, 77-92, 36-52' } },
   { id: 'aleluja', title: 'Aleluja', composer: 'Elaine Hagenberg', fileName: 'aleluja.musicxml', demo: true },
   { id: 'missa', title: 'Missa Latina', composer: 'Ivana Marussi', fileName: 'missa-latina.musicxml', demo: true },
-  { id: 'glad', title: 'Zdaj radujem se', composer: 'Charity Gayle, slo. priredba', fileName: 'zdaj-radujem-se.musicxml', demo: true },
+  { id: 'glad', title: 'Zdaj radujem se', composer: 'Charity Gayle, slo. priredba', fileName: 'zdaj-radujem-se.musicxml', demo: true, defaults: { order: '5-85' } },
   { id: 'darovanje', title: 'Darovanje', composer: 'Paul Baloche, arr. G. Pirnat', fileName: 'darovanje.musicxml', demo: true },
   { id: 'slisi', title: 'Sliši, usliši!', composer: 'Ed Bolduc, slov. bes. Nada Žgur', fileName: 'slisi-uslisi.musicxml', demo: true },
   { id: 'resvelik', title: 'Res velik si, Bog', composer: 'Chris Tomlin, arr. G. Pirnat', fileName: 'res-velik-si-bog.musicxml', demo: true },
@@ -2094,6 +2094,10 @@ const Store = {
 };
 let saveTimer = null;
 function persist() { if (!SONG) return; clearTimeout(saveTimer); const id = SONG.rec.id; const snap = JSON.parse(JSON.stringify(SET)); saveTimer = setTimeout(() => { Promise.resolve(Store.putSettings(id, snap)).catch(() => {}); }, 1200); }
+// shared across every choir member's browser (no login): a free public hit counter, not our own backend.
+const VIEW_NS = 'vadnica-mpp-anej32-github-io';
+async function hitViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/hit/${VIEW_NS}/${id}`, { cache: 'no-store' }); return (await r.json()).value; } catch (e) { return null; } }
+async function getViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/get/${VIEW_NS}/${id}`, { cache: 'no-store' }); return (await r.json()).value; } catch (e) { return null; } }
 
 /* =====================================================================
    10. Library UI
@@ -2122,12 +2126,12 @@ async function renderLibrary() {
     return hay.includes(q);
   });
   const accentCycle = ['var(--c-S)', 'var(--c-T)', 'var(--c-A)', 'var(--c-B)', 'var(--c-X)'];
-  const viewCounts = await Promise.all(cards.map(r => Store.getSettings(r.id).catch(() => null)));
+  const viewCounts = await Promise.all(cards.map(r => getViews(r.id)));
   cards.forEach((r, ci) => {
     const card = document.createElement('article'); card.className = 'song';
     const sm = r.summary; const tags = sm ? sm.voices.map(v => `<span class="tag" style="--dot:${v.color}">${esc(v.name)}</span>`).join('') : '';
     card.style.setProperty('--song-accent', accentCycle[ci % accentCycle.length]);
-    const views = (viewCounts[ci] && viewCounts[ci].s && viewCounts[ci].s.views) || 0;
+    const views = viewCounts[ci];
     const meta = [r.composer, sm ? `${sm.bars} taktov` : '', sm && sm.chords ? 'z akordi' : '', sm && sm.instr.length ? sm.instr.join(', ') : '', views ? `odprto ${views}×` : ''].filter(Boolean).join(' · ');
     card.innerHTML = `<div style="min-width:0"><h3>${esc(r.title || r.fileName || 'Brez naslova')}${r.demo ? '<span class="pill">skupno</span>' : ''}</h3><p class="meta">${esc(meta)}</p><div class="dots">${tags}</div></div><div class="acts"><button class="btn primary" data-open>Odpri</button><button class="btn danger" data-del>Izbriši</button></div>`;
     card.querySelector('[data-open]').onclick = () => openSong(r.id);
@@ -2209,8 +2213,7 @@ async function openSong(id) {
   let saved = null; try { saved = await Store.getSettings(id); } catch (e) { /* none */ }
   SET = Object.assign(DEFAULT_SETTINGS(), rec.defaults || {}, saved ? saved.s : {});
   try { await loadSong(rec, xml); } catch (e) { setImp('Pesmi ni bilo mogoče odpreti: ' + (e.message || e), 'err'); return; }
-  SET.views = (SET.views || 0) + 1;
-  Store.putSettings(id, JSON.parse(JSON.stringify(SET))).catch(() => { /* counted next time */ });
+  hitViews(id);
   $('view-lib').hidden = true; $('view-song').hidden = false; window.scrollTo(0, 0);
   resetPdfView();
   sizeRoll(); drawAll();
