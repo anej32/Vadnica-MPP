@@ -86,6 +86,17 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: c
 .hero-art svg { display: block; width: 100%; height: auto; }
 @media (max-width: 760px) { .hero-art { display: none; } }
 
+.staff-decor { margin: 20px 0 22px; }
+.staff-decor svg { display: block; width: 100%; height: 52px; -webkit-mask-image: linear-gradient(to right, transparent 0, black 8%, black 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, black 8%, black 92%, transparent 100%); }
+.staff-decor .staff-line { stroke: var(--line); stroke-width: 1.3; }
+.staff-decor .nh { fill: var(--note-c, var(--accent)); opacity: .8; }
+.staff-decor .nstem, .staff-decor .nflag { stroke: var(--note-c, var(--accent)); opacity: .8; }
+.staff-decor .nstem { stroke-width: 1.5; }
+.staff-decor .nflag { stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.staff-caption { margin: 2px 0 0; text-align: center; font-family: var(--font-lyric); font-style: italic; font-size: 14.5px; letter-spacing: .015em; color: var(--muted); }
+.staff-caption b { color: var(--accent); font-weight: 600; font-style: normal; }
+@media (max-width: 480px) { .staff-decor svg { height: 42px; } .staff-caption { font-size: 13px; } }
+
 
 /* library */
 .lib { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 18px; align-items: start; }
@@ -278,6 +289,23 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
         </svg>
       </div>
     </header>
+    <div class="staff-decor">
+      <svg viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <line class="staff-line" x1="0" y1="8" x2="1200" y2="8"/>
+        <line class="staff-line" x1="0" y1="19" x2="1200" y2="19"/>
+        <line class="staff-line" x1="0" y1="30" x2="1200" y2="30"/>
+        <line class="staff-line" x1="0" y1="41" x2="1200" y2="41"/>
+        <line class="staff-line" x1="0" y1="52" x2="1200" y2="52"/>
+        <g><line class="nstem" x1="65.2" y1="46" x2="65.2" y2="20" style="--note-c:var(--accent)"/><ellipse class="nh" cx="60" cy="46" rx="5.6" ry="4.1" transform="rotate(-18 60 46)" style="--note-c:var(--accent)"/></g>
+        <g><line class="nstem" x1="245.2" y1="30" x2="245.2" y2="4" style="--note-c:var(--lantern)"/><ellipse class="nh" cx="240" cy="30" rx="5.6" ry="4.1" transform="rotate(-18 240 30)" style="--note-c:var(--lantern)"/><path class="nflag" d="M245.2 4 q7 3 6 12" style="--note-c:var(--lantern)"/></g>
+        <g><line class="nstem" x1="414.8" y1="14" x2="414.8" y2="40" style="--note-c:var(--accent)"/><ellipse class="nh" cx="420" cy="14" rx="5.6" ry="4.1" transform="rotate(-18 420 14)" style="--note-c:var(--accent)"/></g>
+        <g><line class="nstem" x1="605.2" y1="52" x2="605.2" y2="26" style="--note-c:var(--lantern)"/><ellipse class="nh" cx="600" cy="52" rx="5.6" ry="4.1" transform="rotate(-18 600 52)" style="--note-c:var(--lantern)"/><path class="nflag" d="M605.2 26 q7 3 6 12" style="--note-c:var(--lantern)"/></g>
+        <g><line class="nstem" x1="774.8" y1="24" x2="774.8" y2="50" style="--note-c:var(--accent)"/><ellipse class="nh" cx="780" cy="24" rx="5.6" ry="4.1" transform="rotate(-18 780 24)" style="--note-c:var(--accent)"/></g>
+        <g><line class="nstem" x1="965.2" y1="41" x2="965.2" y2="15" style="--note-c:var(--lantern)"/><ellipse class="nh" cx="960" cy="41" rx="5.6" ry="4.1" transform="rotate(-18 960 41)" style="--note-c:var(--lantern)"/></g>
+        <g><line class="nstem" x1="1134.8" y1="19" x2="1134.8" y2="45" style="--note-c:var(--accent)"/><ellipse class="nh" cx="1140" cy="19" rx="5.6" ry="4.1" transform="rotate(-18 1140 19)" style="--note-c:var(--accent)"/><path class="nflag" d="M1134.8 45 q-7 -3 -6 -12" style="--note-c:var(--accent)"/></g>
+      </svg>
+      <p class="staff-caption">Mladost <b>·</b> pesem <b>·</b> prijateljstvo</p>
+    </div>
     <div class="lib">
       <section class="drop" id="drop" aria-labelledby="imp-h" hidden>
         <h2 id="imp-h" style="margin:0;font-family:var(--font-display);font-size:19px">Uvozi pesem</h2>
