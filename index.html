@@ -2154,9 +2154,29 @@ const Store = {
 let saveTimer = null;
 function persist() { if (!SONG) return; clearTimeout(saveTimer); const id = SONG.rec.id; const snap = JSON.parse(JSON.stringify(SET)); saveTimer = setTimeout(() => { Promise.resolve(Store.putSettings(id, snap)).catch(() => {}); }, 1200); }
 // shared across every choir member's browser (no login): a free public hit counter, not our own backend.
+// abacus.jasoncameron.dev (used until Dec 2026) stopped answering, so the counts now live on countapi.mileshilliard.com.
+// That service has no namespaces: every key starts with VIEW_NS so it cannot collide with anyone else's.
+// It is an outside service that can be slow or down, so nothing ever waits for it: when it fails, the count is simply not shown.
 const VIEW_NS = 'vadnica-mpp-anej32-github-io';
-async function hitViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/hit/${VIEW_NS}/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(2500) }); return (await r.json()).value; } catch (e) { return null; } }
-async function getViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/get/${VIEW_NS}/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(2500) }); return (await r.json()).value; } catch (e) { return null; } }
+const VIEW_API = 'https://countapi.mileshilliard.com/api/v1';
+const VIEW_STORE = 'vadnica-mpp-views'; // last known counts on this device, shown at once on the next visit
+const viewCounts = new Map(), viewAsked = new Map();
+try { const o = JSON.parse(localStorage.getItem(VIEW_STORE) || '{}'); for (const k in o) if (Number.isFinite(o[k])) viewCounts.set(k, o[k]); } catch (e) { /* no saved counts */ }
+async function viewCall(kind, id) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null; const t = ctl && setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch(`${VIEW_API}/${kind}/${encodeURIComponent(VIEW_NS + '_' + id)}`, { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+    const v = r.status === 404 ? 0 : r.ok ? Number((await r.json()).value) : NaN; // 404: nobody has opened this song yet
+    if (!Number.isFinite(v)) return null;
+    viewCounts.set(id, v); try { localStorage.setItem(VIEW_STORE, JSON.stringify(Object.fromEntries(viewCounts))); } catch (e) { /* counts just won't be remembered */ }
+    return v;
+  } catch (e) { return null; } finally { if (t) clearTimeout(t); }
+}
+const hitViews = id => viewCall('hit', id).then(v => { if (v != null) paintViews(); return v; }); // repaint in case the library is already back on screen
+// writes the last known counts into the library cards that are on screen now
+function paintViews() { for (const el of document.querySelectorAll('#songs [data-views]')) { const v = viewCounts.get(el.dataset.views); el.textContent = v ? `${el.dataset.sep ? ' · ' : ''}odprto ${v}×` : ''; } }
+// asks for every count not asked about in the last minute; each one is painted in as soon as it arrives
+function refreshViews(ids) { const now = Date.now(); for (const id of ids) { if (now - (viewAsked.get(id) || 0) < 60000) continue; viewAsked.set(id, now); viewCall('get', id).then(v => { if (v != null) paintViews(); }); } }
 
 /* =====================================================================
    10. Library UI
@@ -2185,16 +2205,15 @@ async function renderLibrary() {
     return hay.includes(q);
   });
   const accentCycle = ['var(--c-S)', 'var(--c-T)', 'var(--c-A)', 'var(--c-B)', 'var(--c-X)'];
-  const viewCounts = await Promise.all(cards.map(r => getViews(r.id)));
   if (myGen !== libGen) return; // a newer render started meanwhile; let it be the one that touches the DOM
   const host = $('songs'); host.innerHTML = '';
   cards.forEach((r, ci) => {
     const card = document.createElement('article'); card.className = 'song';
     const sm = r.summary; const tags = sm ? sm.voices.map(v => `<span class="tag" style="--dot:${v.color}">${esc(v.name)}</span>`).join('') : '';
     card.style.setProperty('--song-accent', accentCycle[ci % accentCycle.length]);
-    const views = viewCounts[ci];
-    const meta = [r.composer, sm ? `${sm.bars} taktov` : '', sm && sm.chords ? 'z akordi' : '', sm && sm.instr.length ? sm.instr.join(', ') : '', views ? `odprto ${views}×` : ''].filter(Boolean).join(' · ');
-    card.innerHTML = `<div style="min-width:0"><h3>${esc(r.title || r.fileName || 'Brez naslova')}${r.demo ? '<span class="pill">skupno</span>' : ''}</h3><p class="meta">${esc(meta)}</p><div class="dots">${tags}</div></div><div class="acts"><button class="btn primary" data-open>Odpri</button><button class="btn danger" data-del>Izbriši</button></div>`;
+    const meta = [r.composer, sm ? `${sm.bars} taktov` : '', sm && sm.chords ? 'z akordi' : '', sm && sm.instr.length ? sm.instr.join(', ') : ''].filter(Boolean).join(' · ');
+    card.innerHTML = `<div style="min-width:0"><h3>${esc(r.title || r.fileName || 'Brez naslova')}${r.demo ? '<span class="pill">skupno</span>' : ''}</h3><p class="meta">${esc(meta)}<span data-views></span></p><div class="dots">${tags}</div></div><div class="acts"><button class="btn primary" data-open>Odpri</button><button class="btn danger" data-del>Izbriši</button></div>`;
+    const vs = card.querySelector('[data-views]'); vs.dataset.views = r.id; if (meta) vs.dataset.sep = '1';
     card.querySelector('[data-open]').onclick = () => openSong(r.id);
     const del = card.querySelector('[data-del]');
     let armed = null;
@@ -2209,6 +2228,7 @@ async function renderLibrary() {
     };
     host.appendChild(card);
   });
+  paintViews(); refreshViews(cards.map(r => r.id)); // counts never hold up the list: the last known ones now, fresh ones as they arrive
   if (!list.length && !shown.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = Store.mode === 'loading' ? 'Nalagam tvoje pesmi …' : 'Uvožene pesmi se bodo prikazale tukaj.'; host.appendChild(p); }
   else if (!cards.length && q) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = `Nobena pesem se ne ujema z »${search ? search.value : q}«.`; host.appendChild(p); }
   if (prefs.hidden.length) {
