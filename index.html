@@ -2155,8 +2155,8 @@ let saveTimer = null;
 function persist() { if (!SONG) return; clearTimeout(saveTimer); const id = SONG.rec.id; const snap = JSON.parse(JSON.stringify(SET)); saveTimer = setTimeout(() => { Promise.resolve(Store.putSettings(id, snap)).catch(() => {}); }, 1200); }
 // shared across every choir member's browser (no login): a free public hit counter, not our own backend.
 const VIEW_NS = 'vadnica-mpp-anej32-github-io';
-async function hitViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/hit/${VIEW_NS}/${id}`, { cache: 'no-store' }); return (await r.json()).value; } catch (e) { return null; } }
-async function getViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/get/${VIEW_NS}/${id}`, { cache: 'no-store' }); return (await r.json()).value; } catch (e) { return null; } }
+async function hitViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/hit/${VIEW_NS}/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(2500) }); return (await r.json()).value; } catch (e) { return null; } }
+async function getViews(id) { try { const r = await fetch(`https://abacus.jasoncameron.dev/get/${VIEW_NS}/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(2500) }); return (await r.json()).value; } catch (e) { return null; } }
 
 /* =====================================================================
    10. Library UI
