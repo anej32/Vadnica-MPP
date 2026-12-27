@@ -1,4 +1,4 @@
-const CACHE = 'vadnica-mpp-v2';
+const CACHE = 'vadnica-mpp-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -15,6 +15,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Posnetki gredo vedno naravnost z omrežja: telefoni jih berejo po kosih (Range), česar predpomnilnik ne zna.
+  if (/\.m4a$/i.test(new URL(e.request.url).pathname)) return;
   const isPage = e.request.mode === 'navigate' || e.request.destination === 'document';
   if (isPage) {
     // Pesmi se spreminjajo, zato stran vedno najprej poskusi sveže z omrežja;
